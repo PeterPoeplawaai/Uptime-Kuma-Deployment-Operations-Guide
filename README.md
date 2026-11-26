@@ -1,32 +1,28 @@
 # Uptime Kuma Deployment & Operations Guide (OCI ARM64)
 
-A complete guide to deploying **Uptime Kuma (v2)** via Docker Compose on an Oracle Cloud Infrastructure (OCI) ARM64 instance bound to a private VPN interface, along with host monitoring, OS service/resource checks, desktop integration, and Microsoft Teams alerting.
-
----
+A complete guide to deploying **Uptime Kuma (v2)** via Docker Compose on an Oracle Cloud Infrastructure (OCI) ARM64 instance bound to a private VPN interface, along with host monitoring, OS service/resource checks, desktop integration, and Microsoft Teams / Bark alerting.
 
 ## Index
 
 1. [Installation via Docker Compose (Including Alternative Port)](#1-installation-via-docker-compose-including-alternative-port)
-   - [Prerequisites & Directory Setup](#prerequisites--directory-setup)
-   - [Docker Compose Configuration (Port 3002)](#docker-compose-configuration-port-3002)
-   - [Start & Firewall Configuration](#start--firewall-configuration)
-   - [Optional: Reverse Proxy (Caddy)](#optional-reverse-proxy-caddy)
+   * [Prerequisites & Directory Setup](#prerequisites--directory-setup)
+   * [Docker Compose Configuration (Port 3002)](#docker-compose-configuration-port-3002)
+   * [Start & Firewall Configuration](#start--firewall-configuration)
+   * [Optional: Reverse Proxy (Caddy)](#optional-reverse-proxy-caddy)
 2. [Adding the Local Docker Host to Uptime Kuma](#2-adding-the-local-docker-host-to-uptime-kuma)
-   - [Mount the Docker Socket](#mount-the-docker-socket)
-   - [Configure in the Web UI](#configure-in-the-web-ui)
+   * [Mount the Docker Socket](#mount-the-docker-socket)
+   * [Configure in the Web UI](#configure-in-the-web-ui)
 3. [Monitoring Windows & Linux Services and Resources](#3-monitoring-windows--linux-services-and-resources)
-   - [Linux Services & System Resources (`systemd` / Cron)](#linux-services--system-resources-systemd--cron)
-   - [Windows Services & System Resources (PowerShell)](#windows-services--system-resources-powershell)
+   * [Linux Services & System Resources (`systemd` / Cron)](#linux-services--system-resources-systemd--cron)
+   * [Windows Services & System Resources (PowerShell)](#windows-services--system-resources-powershell)
 4. [Connecting Uptime Kuma to Nagstamon](#4-connecting-uptime-kuma-to-nagstamon)
-   - [Bridge via Prometheus & Alertmanager](#bridge-via-prometheus--alertmanager)
+   * [Bridge via Prometheus & Alertmanager](#bridge-via-prometheus--alertmanager)
 5. [Installing as a Standalone Desktop App with Native Notifications](#5-installing-as-a-standalone-desktop-app-with-native-notifications)
-   - [Install as a PWA (Edge / Chrome)](#install-as-a-pwa-edge--chrome)
-   - [Enable Native Windows Desktop Notifications](#enable-native-windows-desktop-notifications)
-6. [Sending Alerts to Microsoft Teams](#6-sending-alerts-to-microsoft-teams)
-   - [Create a Teams Workflow Webhook](#create-a-teams-workflow-webhook)
-   - [Configure Uptime Kuma Notification](#configure-uptime-kuma-notification)
-
----
+   * [Install as a PWA (Edge / Chrome)](#install-as-a-pwa-edge--chrome)
+   * [Enable Native Windows Desktop Notifications](#enable-native-windows-desktop-notifications)
+6. [Sending Alerts to Microsoft Teams & Self-Hosted Bark](#6-sending-alerts-to-microsoft-teams--self-hosted-bark)
+   * [Microsoft Teams Alerts](#microsoft-teams-alerts)
+   * [Self-Hosted Bark Push Alerts (iOS)](#self-hosted-bark-push-alerts-ios)
 
 ## 1. Installation via Docker Compose (Including Alternative Port)
 
@@ -61,7 +57,8 @@ services:
       - ./data:/app/data
 ```
 
-> **Why `3002:3001` instead of `3002:3002`?**  
+> **Why `3002:3001` instead of `3002:3002`?**
+>
 > Uptime Kuma hardcodes its internal listener to `3001`. Mapping `10.0.0.10:3002:3001` exposes port `3002` on your host while forwarding traffic to `3001` inside the container. (To change the internal port itself, you would need to set `UPTIME_KUMA_PORT=3002` in `environment:`.)
 
 ### Start & Firewall Configuration
@@ -94,8 +91,6 @@ status.internal.yourdomain.tld {
     reverse_proxy 127.0.0.1:3002
 }
 ```
-
----
 
 ## 2. Adding the Local Docker Host to Uptime Kuma
 
@@ -131,13 +126,11 @@ docker compose up -d
 
 1. In Uptime Kuma, go to **Settings → Docker Hosts → Setup Docker Host** (or click **`+`** next to Docker Host when creating a **Docker Container** monitor).
 2. Fill in the fields:
-   - **Friendly Name:** `OCI ARM64 Host`
-   - **Connection Type:** `Socket`
-   - **Docker Daemon:** `/var/run/docker.sock`
+   * **Friendly Name:** `OCI ARM64 Host`
+   * **Connection Type:** `Socket`
+   * **Docker Daemon:** `/var/run/docker.sock`
 3. Click **Test** to verify connectivity, then click **Save**.
 4. Create a new monitor with **Monitor Type** set to **Docker Container**, select your Docker Host, and choose the container name/ID to watch.
-
----
 
 ## 3. Monitoring Windows & Linux Services and Resources
 
@@ -243,15 +236,13 @@ $Trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (Ne
 Register-ScheduledTask -TaskName "UptimeKumaHealthPush" -Action $Action -Trigger $Trigger -User "SYSTEM" -RunLevel Highest -Force
 ```
 
----
-
 ## 4. Connecting Uptime Kuma to Nagstamon
 
 **Nagstamon** does not support Uptime Kuma's Socket.IO protocol natively, but it **does** natively support **Prometheus Alertmanager**. You can bridge Uptime Kuma into Nagstamon by scraping Uptime Kuma's `/metrics` endpoint with Prometheus and forwarding alerts to Alertmanager.
 
 ### Bridge via Prometheus & Alertmanager
 
-1. **Create an API Key in Uptime Kuma:**  
+1. **Create an API Key in Uptime Kuma:**
    Go to **Settings → API Keys → Add API Key**, generate a key (`uk1_...`), and note it down.
 2. **Add Prometheus and Alertmanager** to your internal monitoring stack:
 
@@ -294,12 +285,10 @@ groups:
 ```
 
 3. **Add Alertmanager to Nagstamon:**
-   - Open **Nagstamon → Settings → Servers → New server**.
-   - Set **Monitor type** to `Prometheus Alertmanager`.
-   - Set **Monitor URL** to your Alertmanager URL (e.g., `http://10.0.0.10:9093`).
-   - Save—any Uptime Kuma monitor in `DOWN` state will now appear in your Nagstamon status bar alongside Checkmk/Nagios hosts.
-
----
+   * Open **Nagstamon → Settings → Servers → New server**.
+   * Set **Monitor type** to `Prometheus Alertmanager`.
+   * Set **Monitor URL** to your Alertmanager URL (e.g., `http://10.0.0.10:9093`).
+   * Save—any Uptime Kuma monitor in `DOWN` state will now appear in your Nagstamon status bar alongside Checkmk/Nagios hosts.
 
 ## 5. Installing as a Standalone Desktop App with Native Notifications
 
@@ -314,22 +303,22 @@ groups:
 
 Because Uptime Kuma does not emit browser Web Push notifications directly, pair the standalone app with one of these two methods:
 
-- **Option A — `KumaBar` Browser Extension (Lightweight):**
+* **Option A — `KumaBar` Browser Extension (Lightweight):**
   1. Generate an API key in Uptime Kuma (**Settings → API Keys**).
   2. Install the **KumaBar** extension in Edge or Chrome.
   3. Enter `http://10.0.0.10:3002` and your `uk1_...` API key in KumaBar's settings. It polls `/metrics`, displays a live down-monitor badge count, and triggers native Windows Action Center popups on status changes.
-- **Option B — `ntfy` / `Gotify` Push Bridge:**
+* **Option B — `ntfy` / `Gotify` Push Bridge:**
   1. Configure an **ntfy** or **Gotify** notification provider in Uptime Kuma (**Settings → Notifications**).
   2. Keep the `ntfy` web app open or installed as a PWA—it uses native browser Web Push to trigger Windows toast notifications even when the Uptime Kuma window is closed.
-- **Verify Windows OS Settings:** Ensure **Windows Settings → System → Notifications** is enabled for Microsoft Edge / Google Chrome.
+* **Verify Windows OS Settings:** Ensure **Windows Settings → System → Notifications** is enabled for Microsoft Edge / Google Chrome.
 
----
+## 6. Sending Alerts to Microsoft Teams & Self-Hosted Bark
 
-## 6. Sending Alerts to Microsoft Teams
+### Microsoft Teams Alerts
 
 Microsoft retired legacy Office 365 Connectors in favor of **Power Automate Workflows** webhooks. Uptime Kuma natively supports the **Microsoft Teams** notification provider using Workflow webhook URLs.
 
-### Create a Teams Workflow Webhook
+#### Create a Teams Workflow Webhook
 
 1. Open **Microsoft Teams** and navigate to the target channel.
 2. Click **`...` (More options)** next to the channel name → **Workflows** (or **Manage channel → Edit → Connectors/Workflows**).
@@ -337,7 +326,7 @@ Microsoft retired legacy Office 365 Connectors in favor of **Power Automate Work
 4. Name the workflow (e.g., `Uptime Kuma Alerts`), confirm the **Team** and **Channel**, and click **Add workflow**.
 5. Copy the generated HTTP POST **Webhook URL**.
 
-### Configure Uptime Kuma Notification
+#### Configure Uptime Kuma Notification
 
 1. In Uptime Kuma, go to **Settings → Notifications → Setup Notification**.
 2. Select **Microsoft Teams** as the **Notification Type**.
@@ -345,3 +334,51 @@ Microsoft retired legacy Office 365 Connectors in favor of **Power Automate Work
 4. Paste the copied workflow URL into **Webhook URL**.
 5. *(Optional)* Toggle **Default enabled** so new monitors automatically notify Teams, and toggle **Apply on all existing monitors** if desired.
 6. Click **Test** to verify an Adaptive Card alert posts to your Teams channel, then click **Save**.
+
+---
+
+### Self-Hosted Bark Push Alerts (iOS)
+
+**Bark** is an open-source, self-hosted push notification server (`finb/bark-server`, natively supporting `linux/arm64`) that delivers instant Apple Push Notification service (APNs) alerts to iOS/iPadOS devices without exposing your Uptime Kuma instance to the public internet.
+
+#### 1. Deploy Bark Server (Optional Docker Compose)
+
+If you have not yet deployed `bark-server` on your OCI instance, add it to your stack:
+
+```yaml
+services:
+  bark-server:
+    image: finab/bark-server:latest
+    container_name: bark-server
+    restart: unless-stopped
+    ports:
+      # Expose publicly (or via reverse proxy with HTTPS) so the iOS app can register
+      - "8080:8080"
+    volumes:
+      - /opt/bark/data:/data
+```
+
+> **Network Note:** Your iOS device only needs to reach `bark-server` when registering its APNs device key (or over VPN). Once registered, `bark-server` pushes notifications outbound to Apple's APNs servers (`api.push.apple.com`), and Uptime Kuma can push to `bark-server` locally via `http://127.0.0.1:8080` or its container/VPN IP.
+
+#### 2. Register Your iOS Device
+
+1. Install **Bark** from the iOS App Store.
+2. Open the app, tap **`+`** in the top-right corner, and enter your self-hosted Bark server URL (e.g., `https://bark.yourdomain.tld` or `http://10.0.0.10:8080`).
+3. Copy the generated **Bark Endpoint URL** containing your unique device key:
+   ```text
+   https://bark.yourdomain.tld/<YOUR_DEVICE_KEY>
+   ```
+
+#### 3. Configure Bark in Uptime Kuma
+
+Uptime Kuma has a built-in **Bark** notification provider:
+
+1. In Uptime Kuma, navigate to **Settings → Notifications → Setup Notification**.
+2. Select **Bark** as the **Notification Type**.
+3. Fill in the configuration fields:
+   * **Friendly Name:** `iPhone Bark Alerts`
+   * **Bark Endpoint:** Paste your full Bark server URL **including the device key** (e.g., `http://10.0.0.10:8080/<YOUR_DEVICE_KEY>` or `https://bark.yourdomain.tld/<YOUR_DEVICE_KEY>`—do **not** add a trailing slash or `/push`).
+   * **Group:** `UptimeKuma` *(groups all monitor notifications cleanly in the Bark iOS app)*
+   * **Sound:** Choose an alert tone (e.g., `alarm` or `bell`)
+4. *(Optional)* Toggle **Default enabled** and **Apply on all existing monitors**.
+5. Click **Test** to verify a push notification arrives on your iPhone, then click **Save**.
