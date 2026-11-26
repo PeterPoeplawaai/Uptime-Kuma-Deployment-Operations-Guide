@@ -343,44 +343,4 @@ Microsoft retired legacy Office 365 Connectors in favor of **Power Automate Work
 
 **Bark** is an open-source, self-hosted push notification server (`finb/bark-server`, natively supporting `linux/arm64`) that delivers instant Apple Push Notification service (APNs) alerts to iOS/iPadOS devices without exposing your Uptime Kuma instance to the public internet.
 
-#### 1. Deploy Bark Server (Optional Docker Compose)
-
-If you have not yet deployed `bark-server` on your OCI instance, add it to your stack:
-
-```yaml
-services:
-  bark-server:
-    image: finab/bark-server:latest
-    container_name: bark-server
-    restart: unless-stopped
-    ports:
-      # Expose publicly (or via reverse proxy with HTTPS) so the iOS app can register
-      - "8080:8080"
-    volumes:
-      - /opt/bark/data:/data
-```
-
-> **Network Note:** Your iOS device only needs to reach `bark-server` when registering its APNs device key (or over VPN). Once registered, `bark-server` pushes notifications outbound to Apple's APNs servers (`api.push.apple.com`), and Uptime Kuma can push to `bark-server` locally via `http://127.0.0.1:8080` or its container/VPN IP.
-
-#### 2. Register Your iOS Device
-
-1. Install **Bark** from the iOS App Store.
-2. Open the app, tap **`+`** in the top-right corner, and enter your self-hosted Bark server URL (e.g., `https://bark.yourdomain.tld` or `http://10.0.0.10:8080`).
-3. Copy the generated **Bark Endpoint URL** containing your unique device key:
-   ```text
-   https://bark.yourdomain.tld/<YOUR_DEVICE_KEY>
-   ```
-
-#### 3. Configure Bark in Uptime Kuma
-
-Uptime Kuma has a built-in **Bark** notification provider:
-
-1. In Uptime Kuma, navigate to **Settings → Notifications → Setup Notification**.
-2. Select **Bark** as the **Notification Type**.
-3. Fill in the configuration fields:
-   * **Friendly Name:** `iPhone Bark Alerts`
-   * **Bark Endpoint:** Paste your full Bark server URL **including the device key** (e.g., `http://10.0.0.10:8080/<YOUR_DEVICE_KEY>` or `https://bark.yourdomain.tld/<YOUR_DEVICE_KEY>`—do **not** add a trailing slash or `/push`).
-   * **Group:** `UptimeKuma` *(groups all monitor notifications cleanly in the Bark iOS app)*
-   * **Sound:** Choose an alert tone (e.g., `alarm` or `bell`)
-4. *(Optional)* Toggle **Default enabled** and **Apply on all existing monitors**.
-5. Click **Test** to verify a push notification arrives on your iPhone, then click **Save**.
+Follow my other [guide to setup a Self-Hosted Bark server and connect it to Uptime Kuma](https://github.com/PeterPoeplawaai/Self-hosted-Bark-push-notifications-to-iPhone)
